@@ -5,7 +5,7 @@
 //
 // You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, Result};
+use tokio::io::{AsyncRead, AsyncWrite, Result};
 
 pub(crate) trait DiscordIpc {
     type DiscordIpcStream: AsyncWrite + AsyncRead + Unpin;
@@ -19,7 +19,6 @@ mod unix_transport;
 #[cfg(windows)]
 mod windows_transport;
 
-use tokio::net::UnixStream;
 #[cfg(unix)]
 pub(crate) use unix_transport::UnixTransport as Transport;
 
