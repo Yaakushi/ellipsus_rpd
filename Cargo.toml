@@ -1,0 +1,20 @@
+[workspace]
+members = ["foxy_discord_rich_presence"]
+
+[package]
+name = "ellipsus_rpd"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+axum = "0.8.9"
+serde = { version = "1.0.229", features = ["derive"] }
+tokio = { version = "1.54.1"}
+foxy_discord_rich_presence = {path = "foxy_discord_rich_presence/"}
+
+[dependencies]
+axum = { workspace = true }
+serde = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+foxy_discord_rich_presence = { workspace = true }
