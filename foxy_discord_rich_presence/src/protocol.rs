@@ -5,16 +5,209 @@
 //
 // You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize)]
 pub(crate) struct HandshakePayload {
     v: u32,
     client_id: String,
 }
 
 impl HandshakePayload {
-    pub fn new(client_id: &str) -> Self {
+    pub(crate) fn new(client_id: impl Into<String>) -> Self {
         Self {
             v: 1,
-            client_id: client_id.to_owned(),
+            client_id: client_id.into(),
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct UserObject {
+    id: String,
+    username: String,
+    discriminator: String,
+    global_name: Option<String>,
+    avatar: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct ConfigObject {
+    cdn_host: String,
+    api_endpoint: String,
+    environment: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct ReadyDataObject {
+    v: u32,
+    config: ConfigObject,
+    user: UserObject,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct ReadyPayload {
+    cmd: String,
+    data: ReadyDataObject,
+    evt: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct ErrorDataObject {
+    code: u32,
+    message: String,
+}
+
+/// Handshake errors only have a bare [ErrorDataObject] without all the other fields.
+pub(crate) type HandshakeErrorPayload = ErrorDataObject;
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct ErrorPayload {
+    cmd: String,
+    data: ErrorDataObject,
+    evt: String,
+    nonce: Option<String>,
+}
+
+const PLAYING_VALUE: u8 = 0;
+const LISTENING_VALUE: u8 = 2;
+const WATCHING_VALUE: u8 = 3;
+const COMPETING_VALUE: u8 = 5;
+
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(into = "u8")]
+pub(crate) enum ActivityType {
+    Playing = PLAYING_VALUE,
+    Listening = LISTENING_VALUE,
+    Watching = WATCHING_VALUE,
+    Competing = COMPETING_VALUE,
+}
+
+impl From<ActivityType> for u8 {
+    fn from(value: ActivityType) -> Self {
+        value as u8
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct TimestampsObject {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    start: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    end: Option<u64>,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct PartyObject {
+    id: String,
+    size: [u32; 2],
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct ActivityAssetsObject {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    large_image: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    large_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    large_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    small_image: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    small_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    small_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    invite_cover_image: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct ActivitySecretsObject {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    join: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spectate: Option<String>,
+    #[serde(rename = "match")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    match_secret: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct ActivityButtonObject {
+    label: String,
+    url: String,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct ActivityObject {
+    name: String,
+    #[serde(rename = "type")]
+    activity_type: ActivityType,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    url: Option<String>,
+    created_at: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    timestamps: Option<TimestampsObject>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    application_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    status_display_type: Option<u8>, // TODO: Make enum, like [ActivityType].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    details: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    details_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    state: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    state_url: Option<String>,
+    // Emoji field ignored since SET_ACTIVITY can't use it...
+    #[serde(skip_serializing_if = "Option::is_none")]
+    party: Option<PartyObject>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    assets: Option<ActivityAssetsObject>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    secrets: Option<ActivitySecretsObject>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    instance: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    flags: Option<u32>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    buttons: Vec<ActivityButtonObject>,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct ActivityArgs {
+    pid: u32,
+    activity: ActivityObject,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct SetActivityPayload {
+    cmd: String,
+    args: ActivityArgs,
+    nonce: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn activity_type_serializes_as_number() {
+        for (activity_type, expected_value) in [
+            (ActivityType::Playing, 0),
+            (ActivityType::Listening, 2),
+            (ActivityType::Watching, 3),
+            (ActivityType::Competing, 5),
+        ] {
+            assert_eq!(
+                serde_json::to_value(activity_type).unwrap_or_else(|err| {
+                    panic!("Failed to serialize {activity_type:?}: {err:?}");
+                }),
+                expected_value,
+                "{activity_type:?} serialized wrong"
+            );
         }
     }
 }
