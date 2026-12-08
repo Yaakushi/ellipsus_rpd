@@ -25,9 +25,9 @@ impl HandshakePayload {
 #[derive(Debug, Deserialize)]
 pub(crate) struct UserObject {
     id: String,
-    username: String,
+    pub(crate) username: String,
     discriminator: String,
-    global_name: Option<String>,
+    pub(crate) global_name: Option<String>,
     avatar: Option<String>,
 }
 
@@ -42,20 +42,20 @@ pub(crate) struct ConfigObject {
 pub(crate) struct ReadyDataObject {
     v: u32,
     config: ConfigObject,
-    user: UserObject,
+    pub(crate) user: UserObject,
 }
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct ReadyPayload {
     cmd: String,
-    data: ReadyDataObject,
-    evt: String,
+    pub(crate) data: ReadyDataObject,
+    pub(crate) evt: String,
 }
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct ErrorDataObject {
-    code: u32,
-    message: String,
+    pub(crate) code: u32,
+    pub(crate) message: String,
 }
 
 /// Handshake errors only have a bare [ErrorDataObject] without all the other fields.
@@ -75,9 +75,10 @@ const WATCHING_VALUE: u8 = 3;
 const COMPETING_VALUE: u8 = 5;
 
 #[repr(u8)]
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize, Default, PartialEq)]
 #[serde(into = "u8")]
-pub(crate) enum ActivityType {
+pub enum ActivityType {
+    #[default]
     Playing = PLAYING_VALUE,
     Listening = LISTENING_VALUE,
     Watching = WATCHING_VALUE,
@@ -90,21 +91,21 @@ impl From<ActivityType> for u8 {
     }
 }
 
-#[derive(Debug, Serialize)]
-pub(crate) struct TimestampsObject {
+#[derive(Debug, Serialize, Clone, PartialEq)]
+pub struct TimestampsObject {
     #[serde(skip_serializing_if = "Option::is_none")]
-    start: Option<u64>,
+    pub start: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    end: Option<u64>,
+    pub end: Option<u64>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, PartialEq, Clone)]
 pub(crate) struct PartyObject {
     id: String,
     size: [u32; 2],
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, PartialEq, Clone)]
 pub(crate) struct ActivityAssetsObject {
     #[serde(skip_serializing_if = "Option::is_none")]
     large_image: Option<String>,
@@ -122,7 +123,7 @@ pub(crate) struct ActivityAssetsObject {
     invite_cover_image: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, PartialEq, Clone)]
 pub(crate) struct ActivitySecretsObject {
     #[serde(skip_serializing_if = "Option::is_none")]
     join: Option<String>,
@@ -133,14 +134,14 @@ pub(crate) struct ActivitySecretsObject {
     match_secret: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, PartialEq, Clone)]
 pub(crate) struct ActivityButtonObject {
     label: String,
     url: String,
 }
 
-#[derive(Debug, Serialize)]
-pub(crate) struct ActivityObject {
+#[derive(Debug, Serialize, Default, PartialEq, Clone)]
+pub struct ActivityObject {
     name: String,
     #[serde(rename = "type")]
     activity_type: ActivityType,
@@ -176,17 +177,59 @@ pub(crate) struct ActivityObject {
     buttons: Vec<ActivityButtonObject>,
 }
 
+impl ActivityObject {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn with_name(mut self, name: String) -> Self {
+        self.name = name;
+        self
+    }
+
+    pub fn with_activity_type(mut self, activity_type: ActivityType) -> Self {
+        self.activity_type = activity_type;
+        self
+    }
+
+    pub fn with_url(mut self, url: Option<String>) -> Self {
+        self.url = url;
+        self
+    }
+
+    pub fn with_timestamps(mut self, start: Option<u64>, end: Option<u64>) -> Self {
+        self.timestamps = if start.is_none() && end.is_none() {
+            None
+        } else {
+            Some(TimestampsObject { start, end })
+        };
+        self
+    }
+
+    pub fn with_details(mut self, details: Option<String>, details_url: Option<String>) -> Self {
+        self.details = details;
+        self.details_url = details_url;
+        self
+    }
+
+    pub fn with_state(mut self, state: Option<String>, state_url: Option<String>) -> Self {
+        self.state = state;
+        self.state_url = state_url;
+        self
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub(crate) struct ActivityArgs {
-    pid: u32,
-    activity: ActivityObject,
+    pub(crate) pid: u32,
+    pub(crate) activity: Option<ActivityObject>,
 }
 
 #[derive(Debug, Serialize)]
 pub(crate) struct SetActivityPayload {
-    cmd: String,
-    args: ActivityArgs,
-    nonce: String,
+    pub(crate) cmd: String,
+    pub(crate) args: ActivityArgs,
+    pub(crate) nonce: String,
 }
 
 #[cfg(test)]

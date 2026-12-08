@@ -5,7 +5,10 @@
 //
 // You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::HashMap,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 
 use tokio::{
     sync::{mpsc::Receiver, oneshot},
@@ -22,10 +25,13 @@ pub enum StateRequest {
     },
 }
 
+type CreatedTimestamp = u64;
+
 #[derive(Debug, Clone)]
 pub struct EllipsusTab {
     pub heartbeat: web_server::Heartbeat,
     pub last_updated_at: Instant,
+    pub created_at: Option<CreatedTimestamp>,
 }
 
 pub struct StateManager {
@@ -56,9 +62,19 @@ impl StateManager {
 
                     let tab_id = heartbeat.tab_id.clone();
 
+                    let created_at = if let Some(current_tab) = self.state.get(&tab_id) {
+                        current_tab.created_at
+                    } else {
+                        SystemTime::now()
+                            .duration_since(UNIX_EPOCH)
+                            .ok()
+                            .map(|duration| duration.as_secs())
+                    };
+
                     let ellipsus_tab = EllipsusTab {
                         heartbeat,
-                        last_updated_at: Instant::now()
+                        last_updated_at: Instant::now(),
+                        created_at,
                     };
 
                     self.state.insert(tab_id, ellipsus_tab);

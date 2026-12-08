@@ -6,9 +6,10 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 serde = { workspace = true }
-tokio = { workspace = true, features = ["net", "io-util"] }
+tokio = { workspace = true, features = ["net", "io-util", "time"] }
 bytes = "1"
 serde_json = "1.0.156"
+uuid = { version = "1.29.3", features = ["v4"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt"] }

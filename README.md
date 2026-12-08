@@ -1,8 +1,5 @@
 # Ellipsus Rich Presence Daemon
 
-> [!WARNING]
-> This project is still a work in progress and still isn't generating activity on Discord.
-
 This project should have everything needed to have Discord's rich presence with your current Ellipsus work:
 
 - A [userscript](ellipsus.user.js) to scrape the chapter name, folder name and word count from Ellipsus (tested in Violentmonkey).
@@ -14,19 +11,32 @@ This project should have everything needed to have Discord's rich presence with 
 
 ## How to run
 
+> [!WARNING]
+> The steps below are likely to change. Especially the way to configure the daemon: a `config.toml` will probably be the way to set things up pretty soon!
+
+Before you can use this script, you should create an application in Discord Developer Portal. You'll find the application ID in the application's "General Information" tab.
+
 - Install the userscript in Violentmonkey (I imagine it can work in Greasemonkey as-is or with small modifications).
-- (Probably configure your `config.toml` file with your Discord application ID)
+- Temporarily: export `DISCORD_APP_ID` with your application id (e.g. `export DISCORD_APP_ID=12345678901234567`).
 - Launch the daemon (`cargo run --release`).
-- Open Ellipsus tabs normally and work on them. You should have rich presence. (not right now, not fully implemented)
+- Open Ellipsus tabs normally and work on them. You should have rich presence as soon as you have at least one tab with a document open.
+
+Port 6769 is hardcoded on the userscript for the POST, and `axum` listens to `127.0.0.1:6769` (also hardcoded).
 
 ## Wishlist
 
 Things I'll be working on before the final release:
-- [ ] Finalize the Discord rich presence crate.
-- [ ] Make the daemon use the rich presence crate.
+- [x] Finalize the Discord rich presence crate.
+- [x] Make the daemon use the rich presence crate.
+- [ ] Implement a task to reply to Discord's PINGs frames with PONGs
+- [ ] Properly validate `SET_ACTIVITY`'s response (`evt` + `nonce`).
+  - [ ] Create generic struct for responses
+- [ ] Figure out why sometimes an open tab gets unregistered (and re-registered).
 - [ ] Read `config.toml`, which should have:
+  - [ ] A setting for the port the server should listen on
   - [ ] The application ID
   - [ ] An option to toggle whether the folder name is displayed on Discord.
+  - [ ] An optional setting for the buttons (text + URL)
 
 ## Affiliation
 

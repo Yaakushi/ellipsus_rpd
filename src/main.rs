@@ -13,11 +13,16 @@ mod web_server;
 
 #[tokio::main]
 async fn main() {
+    let app_id = std::env::var_os("DISCORD_APP_ID")
+        .expect("couldn't find discord app id (export env var DISCORD_APP_ID)")
+        .into_string()
+        .expect("couldn't convert app id env var into string");
+
     let (heartbeat_tx, heartbeat_rx) = mpsc::channel::<web_server::Heartbeat>(64);
     let (tabrequest_tx, tabrequest_rx) = mpsc::channel::<state_manager::StateRequest>(4);
 
     let state_manager = state_manager::StateManager::new(heartbeat_rx, tabrequest_rx);
-    let discord_manager = presence_manager::PresenceManager::new(tabrequest_tx);
+    let discord_manager = presence_manager::PresenceManager::new(app_id, tabrequest_tx);
 
     let web_server_task = web_server::start(heartbeat_tx);
     let state_manager_task = tokio::spawn(state_manager.run());
@@ -26,22 +31,22 @@ async fn main() {
     tokio::select! {
         exit = web_server_task => {
             match exit {
-                Ok(_) => panic!("Web server quit with Ok()?"),
-                Err(err) => panic!("Web server err'd with Err({err:?})"),
+                Ok(_) => panic!("web server quit with Ok()?"),
+                Err(err) => panic!("web server err'd with Err({err:?})"),
             }
         }
 
         exit = state_manager_task => {
             match exit {
-                Ok(_) => panic!("State manager quit with Ok()?"),
-                Err(err) => panic!("State manager err'd with Err({err:?})"),
+                Ok(_) => panic!("state manager quit with Ok()?"),
+                Err(err) => panic!("state manager err'd with Err({err:?})"),
             }
         }
 
         exit = discord_manager_task => {
             match exit {
-                Ok(_) => panic!("Discord presence manager quit with Ok()?"),
-                Err(err) => panic!("Discord presence manager err'd with Err({err:?})"),
+                Ok(_) => panic!("discord presence manager quit with Ok()?"),
+                Err(err) => panic!("discord presence manager err'd with Err({err:?})"),
             }
         }
     }
