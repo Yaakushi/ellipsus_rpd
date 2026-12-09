@@ -28,6 +28,10 @@ Port 6769 is hardcoded on the userscript for the POST, and `axum` listens to `12
 Things I'll be working on before the final release:
 - [x] Finalize the Discord rich presence crate.
 - [x] Make the daemon use the rich presence crate.
+- [ ] Have a tray icon, hopefully using our own crate :)
+  - [ ] Linux
+  - [ ] Windows
+  - [ ] macOS
 - [ ] Implement a task to reply to Discord's PINGs frames with PONGs
 - [ ] Properly validate `SET_ACTIVITY`'s response (`evt` + `nonce`).
   - [ ] Create generic struct for responses
