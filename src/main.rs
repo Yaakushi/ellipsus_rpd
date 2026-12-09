@@ -5,46 +5,61 @@
 //
 // You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+use std::process::exit;
+
 use tokio::sync::mpsc;
 
+mod config;
 mod presence_manager;
 mod state_manager;
 mod web_server;
 
 #[tokio::main]
 async fn main() {
-    let app_id = std::env::var_os("DISCORD_APP_ID")
-        .expect("couldn't find discord app id (export env var DISCORD_APP_ID)")
-        .into_string()
-        .expect("couldn't convert app id env var into string");
+    let config::Config {
+        discord: discord_config,
+        web_server: web_server_config,
+        rich_presence: rich_presence_config,
+    } = match config::parse_config() {
+        Ok(config) => config,
+        Err(err) => {
+            if let Some(app_id_err) = err.downcast_ref::<config::DiscordAppIdNotFoundError>() {
+                eprintln!("{app_id_err}");
+            } else {
+                eprintln!("Error while parsing config:\n{err}");
+            }
+            exit(1);
+        }
+    };
 
     let (heartbeat_tx, heartbeat_rx) = mpsc::channel::<web_server::Heartbeat>(64);
     let (tabrequest_tx, tabrequest_rx) = mpsc::channel::<state_manager::StateRequest>(4);
 
     let state_manager = state_manager::StateManager::new(heartbeat_rx, tabrequest_rx);
-    let discord_manager = presence_manager::PresenceManager::new(app_id, tabrequest_tx);
+    let discord_manager =
+        presence_manager::PresenceManager::new(discord_config, rich_presence_config, tabrequest_tx);
 
-    let web_server_task = web_server::start(heartbeat_tx);
+    let web_server_task = web_server::start(web_server_config, heartbeat_tx);
     let state_manager_task = tokio::spawn(state_manager.run());
     let discord_manager_task = tokio::spawn(discord_manager.run());
 
     tokio::select! {
-        exit = web_server_task => {
-            match exit {
+        res = web_server_task => {
+            match res {
                 Ok(_) => panic!("web server quit with Ok()?"),
                 Err(err) => panic!("web server err'd with Err({err:?})"),
             }
         }
 
-        exit = state_manager_task => {
-            match exit {
+        res = state_manager_task => {
+            match res {
                 Ok(_) => panic!("state manager quit with Ok()?"),
                 Err(err) => panic!("state manager err'd with Err({err:?})"),
             }
         }
 
-        exit = discord_manager_task => {
-            match exit {
+        res = discord_manager_task => {
+            match res {
                 Ok(_) => panic!("discord presence manager quit with Ok()?"),
                 Err(err) => panic!("discord presence manager err'd with Err({err:?})"),
             }

@@ -1,0 +1,44 @@
+# The only required key is application_id in [discord].
+# All the other keys are optional, and defaults will be used if they're omitted.
+
+[discord]
+# Your Discord application ID (a number, not a string).
+# Create one at https://discord.com/developers/applications
+# Then uncomment the line below and replace the number with your ID
+# application_id = 12345678901234567
+
+[web_server]
+# Address the local server listens on. Keep 127.0.0.1 unless you know you
+# need otherwise. Must be an IP address, not a hostname. IPv6 addresses
+# are supported too.
+address = "127.0.0.1"
+
+# If you change the port number, please also change it in the userscript!
+port = 6769
+
+[rich_presence]
+# The first three settings in this section (app_name, details_string, and
+# state_string) can use placeholders! The available placeholders are:
+#
+# - chapter: The name of the chapter (or document) of the active tab.
+# - folder_name: The name of the innermost folder the active document is in.
+# - word_count: The amount of words at the active document.
+#
+# You can use them simply by writing {placeholder} inside a string.
+# Invalid/unknown placeholders are left as-is.
+
+# app_name is the name shown after "Playing" in Discord.
+# This supports placeholders (e.g. "Ellipsus - {chapter}").
+app_name = "Ellipsus"
+
+# details_string is what is shown below app_name.
+details_string = "Writing {folder_name}"
+
+# state_string is the bottom-most line in the rich presence box.
+state_string = "{chapter} — {word_count} words"
+
+# Shows in place of {chapter} when it can't be determined.
+missing_chapter_string = "Unknown chapter"
+
+# Shows in place of {folder_name} when it can't be determined.
+missing_folder_string = "a story"

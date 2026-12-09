@@ -11,10 +11,14 @@ license = "GPL-3.0-or-later"
 axum = "0.8.9"
 serde = { version = "1.0.229", features = ["derive"] }
 tokio = { version = "1.54.1"}
-foxy_discord_rich_presence = {path = "foxy_discord_rich_presence/"}
 
 [dependencies]
 axum = { workspace = true }
 serde = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
-foxy_discord_rich_presence = { workspace = true }
+foxy_discord_rich_presence = {path = "foxy_discord_rich_presence/"}
+toml = "1.2.3"
+dirs = "7.0.0"
+
+[dev-dependencies]
+pretty_assertions = "1.4.1"

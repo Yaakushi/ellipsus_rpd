@@ -9,6 +9,8 @@ use axum::{Json, Router, extract::State, http::StatusCode, routing::post};
 use serde::Deserialize;
 use tokio::{net::TcpListener, sync::mpsc::Sender};
 
+use crate::config;
+
 #[derive(Debug, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Heartbeat {
@@ -20,13 +22,21 @@ pub struct Heartbeat {
     pub last_focused: u64,
 }
 
-pub fn start(mpsc_sender: Sender<Heartbeat>) -> tokio::task::JoinHandle<()> {
+pub fn start(
+    config: config::WebServerConfig,
+    mpsc_sender: Sender<Heartbeat>,
+) -> tokio::task::JoinHandle<()> {
     let app = Router::new()
         .route("/heartbeat", post(post_heartbeat))
         .with_state(mpsc_sender);
 
-    tokio::spawn(async {
-        let listener = TcpListener::bind("127.0.0.1:6767").await.unwrap();
+    tokio::spawn(async move {
+        let address = config.address;
+        let port = config.port;
+
+        let listener = TcpListener::bind((address, port))
+            .await
+            .unwrap_or_else(|e| panic!("Couldn't bind to {address}:{port}: {e}"));
 
         axum::serve(listener, app).await.unwrap();
     })

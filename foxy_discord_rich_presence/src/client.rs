@@ -104,7 +104,7 @@ impl Client {
     pub async fn send_rich_presence_update(
         &mut self,
         data: Option<ActivityObject>,
-    ) -> io::Result<()> {
+    ) -> io::Result<bool> {
         fn handle_failure(client: &mut Client, attempts: &mut u8) {
             client.ipc_connection = None;
             *attempts += 1;
@@ -140,15 +140,17 @@ impl Client {
             if let Some(connection) = &mut self.ipc_connection {
                 // TODO: empty packet queue >.<
 
+                // Needs to update?
                 if data != self.last_rich_presence {
-                    // Needs to update
+                    let uuid = Uuid::new_v4().to_string();
+
                     let activity_payload = serde_json::to_vec(&protocol::SetActivityPayload {
                         cmd: "SET_ACTIVITY".to_owned(),
                         args: protocol::ActivityArgs {
                             pid: std::process::id(),
                             activity: data.clone(),
                         },
-                        nonce: Uuid::new_v4().to_string(),
+                        nonce: uuid,
                     });
 
                     if activity_payload.is_err() {
@@ -166,10 +168,11 @@ impl Client {
                     let send_response = connection.send(frame).await;
 
                     if let Ok(response) = send_response {
+                        // TODO: Validate response.
                         #[cfg(debug_assertions)]
                         println!("Received response to SET_ACTIVITY: {response:#?}");
                         self.last_rich_presence = data;
-                        return Ok(());
+                        return Ok(true);
                     } else if let Err(err) = send_response {
                         #[cfg(debug_assertions)]
                         eprintln!("Error while attempting to send/receive: {err:#?}")
@@ -177,7 +180,7 @@ impl Client {
 
                     handle_failure(self, &mut attempts);
                 } else {
-                    return Ok(());
+                    return Ok(false);
                 }
             } else {
                 handle_failure(self, &mut attempts);
