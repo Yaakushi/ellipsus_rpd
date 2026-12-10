@@ -13,8 +13,8 @@ pub(crate) type Stream = tokio::net::windows::named_pipe::NamedPipeClient;
 
 pub(crate) async fn connect() -> io::Result<Stream> {
     for i in 0..10 {
+        let mut attempts = 0;
         loop {
-            let mut attempts = 0;
             match ClientOptions::new().open(r"\\?\pipe\discord-ipc-".to_owned() + &i.to_string()) {
                 Ok(client) => return Ok(client),
                 Err(e) if e.raw_os_error() == Some(231) => {
