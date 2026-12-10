@@ -205,7 +205,7 @@ async function updateAndSchedule() {
     const data = await ellipsusUpdateData();
     const heartbeatResponse = await GM.xmlHttpRequest({
       method: "POST",
-      url: "http://127.0.0.1:6767/heartbeat",
+      url: "http://127.0.0.1:1969/heartbeat",
       headers: {
         "Content-Type": "application/json"
       },

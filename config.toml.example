@@ -14,7 +14,7 @@
 address = "127.0.0.1"
 
 # If you change the port number, please also change it in the userscript!
-port = 6769
+port = 1969
 
 [rich_presence]
 # The first three settings in this section (app_name, details_string, and

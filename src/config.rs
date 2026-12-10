@@ -167,7 +167,7 @@ fn default_details_string() -> String { String::from("Writing {folder_name}") }
 const fn default_address() -> IpAddr { IpAddr::V4(Ipv4Addr::LOCALHOST) }
 
 #[rustfmt::skip]
-const fn default_port() -> u16 { 6769 }
+const fn default_port() -> u16 { 1969 }
 
 #[cfg(test)]
 mod tests {
