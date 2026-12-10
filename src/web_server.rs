@@ -38,6 +38,8 @@ pub fn start(
             .await
             .unwrap_or_else(|e| panic!("Couldn't bind to {address}:{port}: {e}"));
 
+        tracing::info!("Listening on {address}:{port}");
+
         axum::serve(listener, app).await.unwrap();
     })
 }

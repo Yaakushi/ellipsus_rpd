@@ -6,7 +6,7 @@
 // You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 use std::{
-    io::{self, Write},
+    io::{self, IsTerminal, Write},
     process::exit,
 };
 
@@ -19,6 +19,19 @@ mod web_server;
 
 #[tokio::main]
 async fn main() {
+    let is_not_windows = cfg!(not(windows));
+
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or("info,foxy_discord_rich_presence=info".into()),
+        )
+        // Disabling ANSI escape characters for pipes and for windows, since powershell
+        // and cmd seem to not like them...
+        .with_ansi(is_not_windows && io::stdout().is_terminal())
+        // TODO: Use local time instead of zulu.
+        .init();
+
     let config::Config {
         discord: discord_config,
         web_server: web_server_config,

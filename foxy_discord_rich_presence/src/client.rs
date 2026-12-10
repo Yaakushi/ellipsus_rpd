@@ -50,6 +50,11 @@ impl Connection {
                 #[cfg(debug_assertions)]
                 println!("{ready_payload:#?}");
 
+                tracing::info!(
+                    "Connected to Discord - User: {}",
+                    ready_payload.data.user.username
+                );
+
                 return Ok((Self { stream }, ready_payload));
             }
         }
