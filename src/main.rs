@@ -5,7 +5,10 @@
 //
 // You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-use std::process::exit;
+use std::{
+    io::{self, Write},
+    process::exit,
+};
 
 use tokio::sync::mpsc;
 
@@ -24,10 +27,16 @@ async fn main() {
         Ok(config) => config,
         Err(err) => {
             if let Some(app_id_err) = err.downcast_ref::<config::DiscordAppIdNotFoundError>() {
-                eprintln!("{app_id_err}");
+                eprintln!("{app_id_err}\n");
             } else {
-                eprintln!("Error while parsing config:\n{err}");
+                eprintln!("Error while parsing config:\n{err}\n");
             }
+
+            // "Pause" the console since those errors are important.
+            eprint!("Press Enter to continue...");
+            let _ = io::stderr().flush();
+            let _ = io::stdin().read_line(&mut String::new());
+
             exit(1);
         }
     };
