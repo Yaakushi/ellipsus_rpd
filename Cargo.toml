@@ -1,5 +1,5 @@
 [workspace]
-members = ["foxy_discord_rich_presence"]
+members = ["foxy_discord_rich_presence", "foxy_tray"]
 
 [package]
 name = "ellipsus_rpd"
