@@ -40,7 +40,7 @@ impl PresenceManager {
     }
 
     fn get_word_count_string(word_count: Option<u32>) -> String {
-        if let Some(mut word_count) = word_count {
+        if let Some(word_count) = word_count {
             let mut number_string = word_count.to_string();
             let mut pointer = number_string.len();
 
@@ -50,24 +50,6 @@ impl PresenceManager {
             }
 
             number_string
-            //let mut formatted_word_count = if word_count > 999 {
-            //    format!("{:03}", (word_count % 1000))
-            //} else {
-            //    format!("{}", (word_count % 1000))
-            //};
-            //word_count /= 1000;
-
-            //while word_count > 0 {
-            //    if word_count > 999 {
-            //        formatted_word_count =
-            //            format!("{:03},{}", word_count % 1000, formatted_word_count);
-            //    } else {
-            //        formatted_word_count =
-            //            format!("{},{}", word_count % 1000, formatted_word_count);
-            //    }
-            //    word_count /= 1000;
-            //}
-            //formatted_word_count.to_string()
         } else {
             // TODO: Make this customizable.
             "".to_owned()
