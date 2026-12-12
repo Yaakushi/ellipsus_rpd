@@ -9,6 +9,9 @@ This project should have everything needed to have Discord's rich presence with 
 > [!NOTE]
 > This project is educational. I'm new to Rust, and this was my first time using tokio :) So it's probably really inefficient.
 
+> [!NOTE]
+> This project supports only Ellipsus on the web. The new Ellipsus desktop application isn't supported, sadly.
+
 ## How to run
 
 > [!WARNING]
@@ -41,6 +44,8 @@ Things I'll be working on before the final release:
   - [x] The application ID
   - [x] ... actually quite a few customizations that weren't planned :)
   - [ ] An optional setting for the buttons (text + URL)
+- [ ] Stop userscript from rebuilding the folder and document history every time it tries to send an update.
+  - [ ] Just rebuild the `Y.doc` when the local storage entry count change?
 
 ## Affiliation
 
