@@ -14,9 +14,6 @@ This project should have everything needed to have Discord's rich presence with 
 
 ## How to run
 
-> [!WARNING]
-> The steps below are likely to change. Especially the way to configure the daemon: a `config.toml` will probably be the way to set things up pretty soon!
-
 Before you can use this script, you should create an application in Discord Developer Portal. You'll find the application ID in the application's "General Information" tab.
 
 - Install the userscript in Violentmonkey (I imagine it can work in Greasemonkey as-is or with small modifications).
