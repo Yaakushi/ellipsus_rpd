@@ -14,21 +14,22 @@ pub(crate) type Stream = tokio::net::windows::named_pipe::NamedPipeClient;
 pub(crate) async fn connect() -> io::Result<Stream> {
     for i in 0..10 {
         let mut attempts = 0;
+        let path = r"\\?\pipe\discord-ipc-".to_owned() + &i.to_string();
         loop {
-            match ClientOptions::new().open(r"\\?\pipe\discord-ipc-".to_owned() + &i.to_string()) {
+            match ClientOptions::new().open(&path) {
                 Ok(client) => return Ok(client),
                 Err(e) if e.raw_os_error() == Some(231) => {
                     tokio::time::sleep(Duration::from_millis(500)).await;
                 }
                 Err(e) => {
-                    #[cfg(debug_assertions)]
-                    eprintln!("Failed to connect to #{i}: {:#?}", e);
+                    tracing::debug!("couldn't connect to {path}: {e}");
                     break;
                 }
             }
 
             attempts += 1;
             if attempts >= 4 {
+                tracing::debug!("couldn't connect to {path}: socket busy after 4 attempts");
                 break;
             }
         }

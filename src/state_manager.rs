@@ -7,6 +7,7 @@
 
 use std::{
     collections::HashMap,
+    fmt::Display,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -32,6 +33,12 @@ pub struct EllipsusTab {
     pub heartbeat: web_server::Heartbeat,
     pub last_updated_at: Instant,
     pub created_at: Option<CreatedTimestamp>,
+}
+
+impl Display for EllipsusTab {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.heartbeat)
+    }
 }
 
 pub struct StateManager {
@@ -63,8 +70,16 @@ impl StateManager {
                     let tab_id = heartbeat.tab_id.clone();
 
                     let created_at = if let Some(current_tab) = self.state.get(&tab_id) {
+                        if heartbeat.document_id != current_tab.heartbeat.document_id {
+                            tracing::debug!("heartbeat updated existing tab: {heartbeat}");
+                        } else {
+                            tracing::trace!("heartbeat from existing tab: {heartbeat}");
+                        }
+
                         current_tab.created_at
                     } else {
+                        tracing::debug!("new tab heartbeat received: {heartbeat}");
+
                         SystemTime::now()
                             .duration_since(UNIX_EPOCH)
                             .ok()
@@ -108,7 +123,7 @@ impl StateManager {
             let alive = value.last_updated_at.elapsed() < MAX_INACTIVITY_TIME;
 
             if !alive {
-                println!("Removing: {value:?}");
+                tracing::debug!("removing tab {value}.");
             }
 
             alive

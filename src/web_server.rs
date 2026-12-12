@@ -5,6 +5,8 @@
 //
 // You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+use std::fmt::Display;
+
 use axum::{Json, Router, extract::State, http::StatusCode, routing::post};
 use serde::Deserialize;
 use tokio::{net::TcpListener, sync::mpsc::Sender};
@@ -22,6 +24,26 @@ pub struct Heartbeat {
     pub last_focused: u64,
 }
 
+impl Display for Heartbeat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.document_id.is_none() {
+            write!(f, "Heartbeat({}): No document open.", self.tab_id)
+        } else {
+            write!(
+                f,
+                "Heartbeat({}): {}/{} ({} words)",
+                self.tab_id,
+                self.folder_name.as_deref().unwrap_or("<no folder>"),
+                self.chapter.as_deref().unwrap_or("<no chapter>"),
+                self.word_count
+                    .map(|n| n.to_string())
+                    .as_deref()
+                    .unwrap_or("<no word count>")
+            )
+        }
+    }
+}
+
 pub fn start(
     config: config::WebServerConfig,
     mpsc_sender: Sender<Heartbeat>,
@@ -36,9 +58,9 @@ pub fn start(
 
         let listener = TcpListener::bind((address, port))
             .await
-            .unwrap_or_else(|e| panic!("Couldn't bind to {address}:{port}: {e}"));
+            .unwrap_or_else(|e| panic!("couldn't bind to {address}:{port}: {e}"));
 
-        tracing::info!("Listening on {address}:{port}");
+        tracing::info!("listening on {address}:{port}");
 
         axum::serve(listener, app).await.unwrap();
     })

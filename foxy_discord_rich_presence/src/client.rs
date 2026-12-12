@@ -47,11 +47,10 @@ impl Connection {
                 serde_json::from_slice::<protocol::ReadyPayload>(&response.payload)?;
 
             if ready_payload.evt == "READY" {
-                #[cfg(debug_assertions)]
-                println!("{ready_payload:#?}");
+                tracing::trace!("{ready_payload:#?}");
 
                 tracing::info!(
-                    "Connected to Discord - User: {}",
+                    "connected to Discord - User: {}",
                     ready_payload.data.user.username
                 );
 
@@ -122,23 +121,12 @@ impl Client {
             }
 
             if self.ipc_connection.is_none() {
-                let new_connection = Connection::open(&self.app_id).await;
-
-                if let Ok(connection) = new_connection {
-                    self.ipc_connection = Some(connection.0);
-                    let ready_payload = connection.1;
-                    self.last_rich_presence = None;
-
-                    #[cfg(debug_assertions)]
-                    println!(
-                        "Connected: {} ({})",
-                        ready_payload.data.user.username,
-                        ready_payload
-                            .data
-                            .user
-                            .global_name
-                            .unwrap_or("<no global nickname>".into())
-                    );
+                match Connection::open(&self.app_id).await {
+                    Ok((connection, _)) => {
+                        self.ipc_connection = Some(connection);
+                        self.last_rich_presence = None;
+                    }
+                    Err(err) => tracing::debug!("connection failed: {err}"),
                 }
             }
 
@@ -170,17 +158,14 @@ impl Client {
                         payload: activity_payload,
                     };
 
-                    let send_response = connection.send(frame).await;
-
-                    if let Ok(response) = send_response {
-                        // TODO: Validate response.
-                        #[cfg(debug_assertions)]
-                        println!("Received response to SET_ACTIVITY: {response:#?}");
-                        self.last_rich_presence = data;
-                        return Ok(true);
-                    } else if let Err(err) = send_response {
-                        #[cfg(debug_assertions)]
-                        eprintln!("Error while attempting to send/receive: {err:#?}")
+                    match connection.send(frame).await {
+                        Ok(response) => {
+                            // TODO: Validate response.
+                            tracing::trace!("received response to SET_ACTIVITY: {response:#?}");
+                            self.last_rich_presence = data;
+                            return Ok(true);
+                        }
+                        Err(e) => tracing::debug!("send failure: {e}"),
                     }
 
                     handle_failure(self, &mut attempts);
@@ -195,7 +180,7 @@ impl Client {
         Err(io::Error::new(
             io::ErrorKind::NetworkUnreachable,
             format!(
-                "Couldn't reach the IPC connection after {} retries.",
+                "Couldn't connect to Discord IPC after {} retries.",
                 Self::MAX_RETRY_ATTEMPTS
             ),
         ))

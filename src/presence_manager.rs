@@ -24,6 +24,7 @@ pub struct PresenceManager {
     staterequest_transmitter: Sender<state_manager::StateRequest>,
     discord_config: config::DiscordConfig,
     rich_presence_config: config::RichPresenceConfig,
+    was_connected_to_discord: Option<bool>,
 }
 
 impl PresenceManager {
@@ -36,6 +37,7 @@ impl PresenceManager {
             staterequest_transmitter,
             discord_config,
             rich_presence_config,
+            was_connected_to_discord: None,
         }
     }
 
@@ -98,7 +100,7 @@ impl PresenceManager {
         templating_variables
     }
 
-    pub async fn run(self) {
+    pub async fn run(mut self) {
         let mut update_discord_timer = interval(Duration::from_secs(15));
 
         let app_id = self.discord_config.application_id.unwrap().to_string();
@@ -151,13 +153,30 @@ impl PresenceManager {
                         .with_timestamps(tab.created_at, None),
                 );
 
-                if let Err(err) = client.send_rich_presence_update(payload).await {
-                    eprintln!("couldn't set activity: {err:#?}");
+                let res = client.send_rich_presence_update(payload).await;
+                self.track_connection(&res);
+                if let Ok(true) = res {
+                    tracing::debug!("set activity to {tab}");
                 }
-            } else if let Err(err) = client.send_rich_presence_update(None).await {
-                eprintln!("couldn't set activity: {err:#?}");
+            } else {
+                let res = client.send_rich_presence_update(None).await;
+                self.track_connection(&res);
+                if let Ok(true) = res {
+                    tracing::debug!("unset activity");
+                }
             }
         }
+    }
+
+    fn track_connection(&mut self, result: &std::io::Result<bool>) {
+        match (self.was_connected_to_discord, result) {
+            (None, Err(err)) => tracing::info!("waiting for Discord: {err}"),
+            (Some(true), Err(err)) => tracing::info!("lost connection to Discord: {err}"),
+            (Some(false), Ok(_)) => tracing::debug!("reconnected to Discord"),
+            _ => (),
+        }
+
+        self.was_connected_to_discord = Some(result.is_ok());
     }
 }
 

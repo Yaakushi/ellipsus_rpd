@@ -82,8 +82,8 @@ async fn main() {
 
         res = discord_manager_task => {
             match res {
-                Ok(_) => panic!("discord presence manager quit with Ok()?"),
-                Err(err) => panic!("discord presence manager err'd with Err({err:?})"),
+                Ok(_) => panic!("Discord presence manager quit with Ok()?"),
+                Err(err) => panic!("Discord presence manager err'd with Err({err:?})"),
             }
         }
     }
