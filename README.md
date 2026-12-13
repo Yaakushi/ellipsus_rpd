@@ -1,5 +1,7 @@
 # Ellipsus Rich Presence Daemon
 
+<p align="center"><img src="https://raw.githubusercontent.com/Yaakushi/ellipsus_rpd/master/example-default-config.png" /></p>
+
 This project should have everything needed to have Discord's rich presence with your current Ellipsus work:
 
 - A [userscript](ellipsus.user.js) to scrape the chapter name, folder name and word count from Ellipsus (tested in Violentmonkey).
